@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="it" data-materia="algoritmi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esercizio 3: DP, heap e ricerca binaria · Algoritmi e Strutture di Dati</title>
+<meta name="description" content="La scheda per l'esercizio 3 dello scritto: programmazione dinamica tipo zaino, heap a mano e i m più grandi in O(n), ricerca binaria e divide et impera.">
+<script>try{var t=JSON.parse(localStorage.getItem("appunti:tema"));if(t==="chiaro")document.documentElement.dataset.theme="light";else if(t==="scuro")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600;700&family=Kalam:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+<link rel="stylesheet" href="../../assets/css/base.css">
+</head>
+<body data-root="../../" data-argomento="esercizio-3-progettazione-array">
+<div id="barra"></div>
+
+<div class="pagina">
+  <nav class="indice" aria-label="Indice degli appunti">
+    <details>
+      <summary>Indice</summary>
+      <ol>
+        <li><a href="#s1"><span class="n">§1</span><span>Formule e fatti</span></a></li>
+        <li><a href="#s2"><span class="n">§2</span><span>Come si riconosce</span></a></li>
+        <li><a href="#s3"><span class="n">§3</span><span>Procedura</span></a></li>
+        <li><a href="#s4"><span class="n">§4</span><span>Esercizio svolto</span></a></li>
+        <li><a href="#s5"><span class="n">§5</span><span>Trappole</span></a></li>
+        <li><a href="#s6"><span class="n">§6</span><span>Esercizi tuoi</span></a></li>
+      </ol>
+    </details>
+  </nav>
+
+  <main class="foglio">
+    <header class="intestazione">
+      <span class="etichetta">Algoritmi e Strutture di Dati · scheda d'esame</span>
+      <h1>Esercizio 3: DP, heap e ricerca binaria</h1>
+      <p class="lede">L'esercizio 3 è un problema su array, risolto con una di tre tecniche: programmazione dinamica tipo zaino (7 scritti su 18), heap (5), ricerca binaria o divide et impera (5). La soluzione va scritta così: spiegazione a parole, pseudocodice commentato, costo con i passaggi. La teoria completa è nei capitoli <a href="07-heap.html">7</a> e <a href="09-tecniche-algoritmiche.html">9</a>.</p>
+      <div class="meta">
+        <span class="etichetta" data-progresso-pagina></span>
+        <button class="btn piccolo" type="button" data-azione="azzera-quiz">Azzera tutte le risposte</button>
+      </div>
+    </header>
+
+    <div class="def prerequisiti">
+      <span class="etichetta">Prima di iniziare · cosa ti serve</span>
+      <p>Array con indici da 1 · una tabella (matrice) con righe i e colonne j · max e min di due numeri · ⌊x⌋ = x arrotondato per difetto (⌊7/2⌋ = 3) · il Master Theorem della <a href="esercizio-1-complessita.html">scheda dell'esercizio 1</a>, per il costo della ricerca binaria.</p>
+    </div>
+
+    <section class="sez" id="s1">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§1 · Formule e fatti da sapere</span>
+        <h2>Cosa devi avere in testa</h2>
+      </div>
+
+      <div class="def">
+        <span class="etichetta">Zaino 0/1 con la programmazione dinamica</span>
+        <p><strong>P(i, j)</strong> = valore massimo usando i <strong>primi i oggetti</strong> con capacità <strong>j</strong>. La soluzione è <strong>P(n, K)</strong>.</p>
+      </div>
+<pre class="codice"><code>P(1, j) = 0                                         se j &lt; p[1]
+P(1, j) = v[1]                                      se j ≥ p[1]
+P(i, j) = P(i−1, j)                                 se j &lt; p[i]   (non ci sta)
+P(i, j) = max{ P(i−1, j), v[i] + P(i−1, j−p[i]) }   altrimenti
+               non lo prendo   lo prendo</code></pre>
+      <p>Costo: tabella n × (K+1), ogni cella O(1) ⇒ <strong>Θ(n·K)</strong>. La <strong>matrice booleana</strong> B(i, j) dice se l'oggetto i è nella soluzione di P(i, j): serve a ricostruire gli oggetti partendo da (n, K).</p>
+      <table>
+        <caption>Varianti viste agli scritti</caption>
+        <thead><tr><th>Il testo chiede…</th><th>Cambia…</th></tr></thead>
+        <tbody>
+          <tr><td>«numero minimo di valori che sommati danno K» (01/2025)</td><td>min invece di max, 1 + T(i−1, j−A[i]), ∞ se impossibile</td></tr>
+          <tr><td>«esiste un sottoinsieme con somma tra min e max» (07/2026)</td><td>tabella di booleani, OR invece di max</td></tr>
+          <tr><td>«stampa gli indici delle casse» (07/2025)</td><td>serve anche la matrice booleana</td></tr>
+        </tbody>
+      </table>
+
+      <div class="def">
+        <span class="etichetta">Max-heap in un array A[1..n]</span>
+        <p>Figli di i: <strong>2i</strong> e <strong>2i+1</strong> · padre: ⌊i/2⌋ · ogni padre ≥ figli · il massimo è A[1].</p>
+        <p><strong>fixHeap(i)</strong>: se A[i] è minore di un figlio, scambialo con il figlio <strong>più grande</strong> e ripeti più in basso. O(log n).</p>
+        <p><strong>heapify</strong>: fixHeap da ⌊n/2⌋ fino a 1. <strong>O(n)</strong>. · <strong>deleteMax</strong>: l'ultimo in A[1], togli l'ultima cella, fixHeap(1). O(log n).</p>
+        <p><strong>I m più grandi in O(n)</strong>: heapify + m deleteMax = O(n) + m·O(log n), che è O(n) se m ≤ n / log n.</p>
+      </div>
+
+      <div class="def">
+        <span class="etichetta">Ricerca binaria e divide et impera</span>
+        <p>Guardi A[m] con m = ⌊(i+j)/2⌋ e scarti metà array: T(n) = T(n/2) + 1 = <strong>Θ(log n)</strong>. Con <strong>due array ordinati</strong> si scorrono insieme come nel merge: O(n + m).</p>
+      </div>
+
+      <div class="verifica">
+        <div class="verifica-testa"><h3>Verifica · §1</h3><span class="etichetta">3 domande</span></div>
+        <div class="domanda" data-id="e3-1">
+          <p class="testo">Quanto costa heapify su un array di n elementi?</p>
+          <div class="opz">
+            <button>Θ(n log n)</button>
+            <button data-giusta>O(n)</button>
+            <button>O(log n)</button>
+          </div>
+          <div class="perche" hidden><p>È il risultato da sapere a memoria: i nodi in basso sono tanti ma scendono poco, e la somma fa O(n). È per questo che i m più grandi si trovano in O(n).</p></div>
+        </div>
+        <div class="domanda" data-id="e3-2">
+          <p class="testo">Nello zaino 0/1, se l'oggetto i ci sta, P(i, j) = max{P(i−1, j), v[i] + …}. Cosa va al posto dei puntini?</p>
+          <div class="opz">
+            <button>P(i, j − p[i])</button>
+            <button data-giusta>P(i−1, j − p[i])</button>
+            <button>P(i−1, j)</button>
+          </div>
+          <div class="perche" hidden><p>Se prendo l'oggetto i resta capacità j − p[i], da riempire con i primi i−1 oggetti: ogni oggetto si prende una volta sola. Con P(i, …) potresti riprenderlo.</p></div>
+        </div>
+        <div class="domanda" data-id="e3-3">
+          <p class="testo">Nel max-heap A[1..n], quali sono i figli di A[3]?</p>
+          <div class="opz">
+            <button>A[4] e A[5]</button>
+            <button>A[3] e A[4]</button>
+            <button data-giusta>A[6] e A[7]</button>
+          </div>
+          <div class="perche" hidden><p>Figli di i: 2i e 2i+1, quindi 6 e 7.</p></div>
+        </div>
+        <button class="btn piccolo azzera" type="button" data-azione="azzera-quiz">Rifai queste domande</button>
+      </div>
+    </section>
+
+    <section class="sez" id="s2">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§2 · Come si riconosce</span>
+        <h2>Cosa guardare nel testo</h2>
+      </div>
+      <table>
+        <thead><tr><th>Nel testo leggi…</th><th>Tecnica</th></tr></thead>
+        <tbody>
+          <tr><td>«capacità / budget / altezza massima», oggetti con due numeri, «massimizzare»</td><td>DP zaino</td></tr>
+          <tr><td>«mostrare come viene riempita la tabella»</td><td>DP a mano</td></tr>
+          <tr><td>«heapify», «deleteMax», «max-heap»</td><td>Heap a mano</td></tr>
+          <tr><td>«i m valori più grandi», «meglio di n log n»</td><td>heapify + m deleteMax</td></tr>
+          <tr><td>«array ordinato», «costo O(log n)»</td><td>Ricerca binaria o divide et impera</td></tr>
+          <tr><td>«due array ordinati»</td><td>Scansione tipo merge</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sez" id="s3">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§3 · Procedura passo-passo</span>
+        <h2>Come si scrive la soluzione</h2>
+      </div>
+      <h3>A. DP da progettare</h3>
+      <ol>
+        <li>Definisci il sottoproblema a parole: «P(i, j) = potenza massima con le prime i casse e altezza ≤ j».</li>
+        <li>Scrivi la ricorrenza con il caso base (riga 1) e i due casi.</li>
+        <li>Dì dov'è la soluzione: P(n, K).</li>
+        <li>Pseudocodice: riga 1, poi due for annidati (i da 2 a n, j da 0 a K). Se servono gli oggetti, matrice booleana e ricostruzione.</li>
+        <li>Costo Θ(n·K).</li>
+      </ol>
+      <h3>B. Heap a mano</h3>
+      <ol>
+        <li>Disegna l'array come albero: A[1] radice, poi i livelli da sinistra a destra.</li>
+        <li>heapify: fixHeap sui nodi ⌊n/2⌋, …, 1. Scrivi ogni scambio.</li>
+        <li>deleteMax: ultimo in radice, poi fixHeap. Riscrivi l'array dopo ogni operazione.</li>
+      </ol>
+      <h3>C. Ricerca binaria</h3>
+<pre class="codice"><code>Ricerca(A, K, i, j):
+   if i &gt; j: return ∞                       // niente trovato
+   m = ⌊(i+j)/2⌋
+   if A[m] ≥ K and (m = 1 or A[m−1] &lt; K): return A[m]
+   else if A[m] &lt; K: return Ricerca(A, K, m+1, j)
+   else: return Ricerca(A, K, i, m−1)</code></pre>
+      <p>È la soluzione del 10/01/2024 («il più piccolo ≥ K»). Una sola chiamata su metà array: T(n) = T(n/2) + 1 ⇒ Θ(log n).</p>
+    </section>
+
+    <section class="sez" id="s4">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§4 · Esercizio svolto</span>
+        <h2>Lo scritto del 09/01/2026</h2>
+      </div>
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 4.1 · scritto del 09/01/2026</span><h4>Zaino a mano: le due matrici</h4></div>
+        <p>Capacità 10. Pesi p = [2, 7, 6, 4], valori v = [2.7, 1.4, 1.5, 0.3]. Mostra come si riempiono la matrice dei valori e quella booleana.</p>
+        <div class="domanda" data-id="e3-4">
+          <p class="testo">Quanto vale P(2, 9)?</p>
+          <div class="opz"><button>2.7</button><button data-giusta>4.1</button><button>1.4</button></div>
+          <div class="perche" hidden><p>L'oggetto 2 pesa 7 ≤ 9: max(P(1, 9) = 2.7, 1.4 + P(1, 2) = 1.4 + 2.7) = 4.1.</p></div>
+        </div>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <table>
+            <thead><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead>
+            <tbody>
+              <tr><th>i=1</th><td>0</td><td>0</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td></tr>
+              <tr><th>i=2</th><td>0</td><td>0</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>4.1</td><td>4.1</td></tr>
+              <tr><th>i=3</th><td>0</td><td>0</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>4.2</td><td>4.2</td><td>4.2</td></tr>
+              <tr><th>i=4</th><td>0</td><td>0</td><td>2.7</td><td>2.7</td><td>2.7</td><td>2.7</td><td>3.0</td><td>3.0</td><td>4.2</td><td>4.2</td><td>4.2</td></tr>
+            </tbody>
+          </table>
+          <ol class="passi">
+            <li><div><p>Riga 1: 0 finché j &lt; 2, poi 2.7.</p></div></li>
+            <li><div><p>P(3, 8) = max(P(2, 8) = 2.7, 1.5 + P(2, 2) = 4.2) = 4.2 · P(4, 6) = max(P(3, 6) = 2.7, 0.3 + P(3, 2) = 3.0) = 3.0.</p></div></li>
+            <li><div><p>Matrice booleana, true dove vince «lo prendo»: riga 1 da j = 2; riga 2 solo j = 9, 10; riga 3 j = 8, 9, 10; riga 4 solo j = 6, 7.</p></div></li>
+            <li><div><p>Ricostruzione da (4, 10): B false → i = 3. B(3, 10) true → prendo l'oggetto 3, capacità 10 − 6 = 4. B(2, 4) false → i = 1. B(1, 4) true → prendo l'oggetto 1.</p></div></li>
+            <li><div><p class="risultato">Oggetti {1, 3}, valore massimo 4.2</p></div></li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <section class="sez" id="s5">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§5 · Trappole tipiche</span>
+        <h2>Dove si perdono punti</h2>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Il sottoproblema va definito a parole</span>
+        <p>«P(i, j) = …» con il significato di i e j è la prima cosa che il prof guarda. Senza, la ricorrenza non si capisce.</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Si guarda sempre la riga i−1</span>
+        <p>Nello zaino 0/1 ogni oggetto si prende una volta sola: «lo prendo» usa P(i−1, j−p[i]), non P(i, j−p[i]).</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">fixHeap scambia con il figlio più grande</span>
+        <p>Se scambi con il figlio più piccolo, il nuovo padre è minore dell'altro figlio e l'heap è rotto.</p>
+      </div>
+      <ul>
+        <li>Le colonne vanno da j = 0 a K: sono K+1.</li>
+        <li>Θ(n·K) dipende dal valore di K, non solo da n (si dice pseudo-polinomiale).</li>
+        <li>heapify costa O(n): se scrivi O(n log n), il trucco dei m massimi in O(n) non torna.</li>
+        <li>La ricerca binaria vale solo su array ordinati. Se il testo chiede O(log n), l'array è ordinato.</li>
+        <li>Divide et impera con due chiamate (conteggio delle occorrenze, 01/2025): va spiegato perché resta O(log n). A ogni livello proseguono al massimo 2 chiamate.</li>
+        <li>Huffman (uscito una volta, 07/2024): unisci sempre i due nodi con frequenza minima.</li>
+      </ul>
+    </section>
+
+    <section class="sez" id="s6">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§6 · Esercizi</span>
+        <h2>Prova tu, poi apri la soluzione</h2>
+      </div>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.1 · scritto del 03/09/2024</span><h4>Zaino a mano</h4></div>
+        <p>Capacità 8. Pesi 2, 1, 7, 6. Valori 43.2, 65.4, 98.3, 96.3. Riempi la tabella e trova gli oggetti.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <table>
+            <thead><tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+            <tbody>
+              <tr><th>i=1</th><td>0</td><td>0</td><td>43.2</td><td>43.2</td><td>43.2</td><td>43.2</td><td>43.2</td><td>43.2</td><td>43.2</td></tr>
+              <tr><th>i=2</th><td>0</td><td>65.4</td><td>65.4</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td></tr>
+              <tr><th>i=3</th><td>0</td><td>65.4</td><td>65.4</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td><td>163.7</td></tr>
+              <tr><th>i=4</th><td>0</td><td>65.4</td><td>65.4</td><td>108.6</td><td>108.6</td><td>108.6</td><td>108.6</td><td>161.7</td><td>163.7</td></tr>
+            </tbody>
+          </table>
+          <ol class="passi">
+            <li><div><p>P(2, 3) = max(43.2, 65.4 + P(1, 2)) = 108.6 · P(3, 8) = max(108.6, 98.3 + P(2, 1)) = 163.7 · P(4, 7) = max(108.6, 96.3 + P(3, 1)) = 161.7 · P(4, 8) = max(163.7, 96.3 + P(3, 2) = 161.7) = 163.7.</p></div></li>
+            <li><div><p>Ricostruzione: P(4, 8) viene dalla riga sopra → oggetto 4 no. Oggetto 3 sì, capacità 8 − 7 = 1. Oggetto 2 sì (P(2, 1) = 65.4), capacità 0. Oggetto 1 no.</p></div></li>
+            <li><div><p class="risultato">Oggetti {2, 3}, peso 8, valore 163.7</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.2 · scritto del 29/07/2026</span><h4>heapify a mano</h4></div>
+        <p>Trasforma in max-heap l'array [1, 9, 2, 16, 12, 11, 10].</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>n = 7: fixHeap su 3, 2, 1. Nodo 3 (valore 2), figli 11 e 10 → scambio con 11: [1, 9, 11, 16, 12, 2, 10].</p></div></li>
+            <li><div><p>Nodo 2 (valore 9), figli 16 e 12 → scambio con 16: [1, 16, 11, 9, 12, 2, 10]. Il 9 ora è una foglia.</p></div></li>
+            <li><div><p>Nodo 1 (valore 1), figli 16 e 11 → scambio con 16: [16, 1, 11, 9, 12, 2, 10]. Il 1 in posizione 2 ha figli 9 e 12 → scambio con 12.</p></div></li>
+            <li><div><p class="risultato">[16, 12, 11, 9, 1, 2, 10]</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.3 · scritto del 16/06/2026</span><h4>Due deleteMax</h4></div>
+        <p>Dato il max-heap [32, 12, 16, 11, 6, 10, 2, 9, 1], esegui due deleteMax.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Prima: l'ultimo (1) va in radice: [1, 12, 16, 11, 6, 10, 2, 9]. 1 &lt; 16 → scambio: [16, 12, 1, 11, 6, 10, 2, 9]. In posizione 3 i figli sono 10 e 2 → scambio con 10.</p><p class="formula">[16, 12, 10, 11, 6, 1, 2, 9]</p></div></li>
+            <li><div><p>Seconda: il 9 va in radice: [9, 12, 10, 11, 6, 1, 2]. Scambio con 12: [12, 9, 10, 11, 6, 1, 2]. In posizione 2 i figli sono 11 e 6 → scambio con 11.</p></div></li>
+            <li><div><p class="risultato">[12, 11, 10, 9, 6, 1, 2]</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.4 · scritto del 16/09/2025</span><h4>Un indice con A[i] &lt; A[i+1]</h4></div>
+        <p>Dato A[1..n] con A[1] &lt; A[n], trova con un divide et impera in O(log n) un indice i tale che A[i] &lt; A[i+1].</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Mantengo la proprietà A[i] &lt; A[j] sulla porzione A[i..j]. Se i e j sono vicini (j = i + 1), i è la risposta.</p></div></li>
+            <li><div><p>Altrimenti prendo m = ⌊(i+j)/2⌋. Se A[i] &lt; A[m] la proprietà vale su A[i..m]; altrimenti A[m] ≤ A[i] &lt; A[j], quindi vale su A[m..j]. Continuo su una sola metà.</p></div></li>
+          </ol>
+<pre class="codice"><code>Trova(A, i, j):   // vale A[i] &lt; A[j]
+   if j == i + 1: return i
+   m = ⌊(i+j)/2⌋
+   if A[i] &lt; A[m]: return Trova(A, i, m)
+   else: return Trova(A, m, j)</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">T(n) = T(n/2) + 1 ⇒ α = 0 = β ⇒ Θ(log n). Si chiama con Trova(A, 1, n).</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <ul class="checklist" data-id="e3-ripasso">
+        <li><label><input type="checkbox" id="e3r-1"><span>So definire P(i, j) a parole e scrivere la ricorrenza dello zaino.</span></label></li>
+        <li><label><input type="checkbox" id="e3r-2"><span>So riempire a mano la tabella dei valori e quella booleana, e ricostruire gli oggetti.</span></label></li>
+        <li><label><input type="checkbox" id="e3r-3"><span>So fare heapify e deleteMax a mano scrivendo ogni scambio.</span></label></li>
+        <li><label><input type="checkbox" id="e3r-4"><span>So spiegare perché i m più grandi si trovano in O(n).</span></label></li>
+        <li><label><input type="checkbox" id="e3r-5"><span>So scrivere una ricerca binaria modificata e darne il costo con il Master Theorem.</span></label></li>
+      </ul>
+    </section>
+
+    <footer class="piede"><p>Scheda scritta dagli scritti con soluzione 2024–2026 (risorse.vercel.app), con la notazione delle soluzioni ufficiali. Novembre 2026.</p></footer>
+  </main>
+</div>
+
+<script src="../../assets/js/materie.js"></script>
+<script src="../../assets/js/core.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="it" data-materia="algoritmi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esercizio 2: strutture dati passo passo · Algoritmi e Strutture di Dati</title>
+<meta name="description" content="La scheda per l'esercizio 2 dello scritto: tabelle hash con m = 11, ricostruzione di un albero dalle visite, AVL con rotazioni, algoritmi ricorsivi su alberi.">
+<script>try{var t=JSON.parse(localStorage.getItem("appunti:tema"));if(t==="chiaro")document.documentElement.dataset.theme="light";else if(t==="scuro")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600;700&family=Kalam:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+<link rel="stylesheet" href="../../assets/css/base.css">
+</head>
+<body data-root="../../" data-argomento="esercizio-2-strutture-dati">
+<div id="barra"></div>
+
+<div class="pagina">
+  <nav class="indice" aria-label="Indice degli appunti">
+    <details>
+      <summary>Indice</summary>
+      <ol>
+        <li><a href="#s1"><span class="n">§1</span><span>Formule e fatti</span></a></li>
+        <li><a href="#s2"><span class="n">§2</span><span>Come si riconosce</span></a></li>
+        <li><a href="#s3"><span class="n">§3</span><span>Procedura</span></a></li>
+        <li><a href="#s4"><span class="n">§4</span><span>Esercizio svolto</span></a></li>
+        <li><a href="#s5"><span class="n">§5</span><span>Trappole</span></a></li>
+        <li><a href="#s6"><span class="n">§6</span><span>Esercizi tuoi</span></a></li>
+      </ol>
+    </details>
+  </nav>
+
+  <main class="foglio">
+    <header class="intestazione">
+      <span class="etichetta">Algoritmi e Strutture di Dati · scheda d'esame</span>
+      <h1>Esercizio 2: strutture dati passo passo</h1>
+      <p class="lede">L'esercizio 2 è di due tipi. Il primo chiede di simulare a mano una struttura: tabella hash (3 scritti su 18), ricostruzione di un albero dalle visite (3), AVL (2). Il secondo chiede di scrivere o analizzare un piccolo algoritmo su alberi, liste o array. La teoria completa è nei capitoli <a href="04-strutture-elementari.html">4</a>, <a href="05-alberi.html">5</a> e <a href="06-tabelle-hash.html">6</a>.</p>
+      <div class="meta">
+        <span class="etichetta" data-progresso-pagina></span>
+        <button class="btn piccolo" type="button" data-azione="azzera-quiz">Azzera tutte le risposte</button>
+      </div>
+    </header>
+
+    <div class="def prerequisiti">
+      <span class="etichetta">Prima di iniziare · cosa ti serve</span>
+      <p>Il resto della divisione (<em>mod</em>: 39 mod 11 = 6, perché 39 = 3·11 + 6) · cos'è un albero binario, con radice, figli e foglie · l'altezza di un albero (il cammino più lungo dalla radice a una foglia) · la notazione O e Θ della <a href="esercizio-1-complessita.html">scheda dell'esercizio 1</a>.</p>
+    </div>
+
+    <section class="sez" id="s1">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§1 · Formule e fatti da sapere</span>
+        <h2>Cosa devi avere in testa</h2>
+      </div>
+
+      <table>
+        <caption>Costi nel caso pessimo, salvo dove scritto</caption>
+        <thead><tr><th>Struttura</th><th>search</th><th>insert</th><th>delete</th></tr></thead>
+        <tbody>
+          <tr><td>Lista concatenata</td><td>O(n)</td><td>O(1) in testa</td><td>O(1) con il puntatore, sennò O(n)</td></tr>
+          <tr><td>Array ordinato</td><td>O(log n), ricerca binaria</td><td>O(n)</td><td>O(n)</td></tr>
+          <tr><td>Tabella hash</td><td>O(1) medio · O(n) pessimo</td><td>O(1) medio</td><td>O(1) medio</td></tr>
+          <tr><td>BST</td><td>O(h), con h = n nel pessimo</td><td>O(h)</td><td>O(h)</td></tr>
+          <tr><td>AVL</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+          <tr><td>Visita di un albero</td><td colspan="3">Θ(n) di tempo (ogni nodo una volta), O(h) di memoria</td></tr>
+        </tbody>
+      </table>
+
+      <div class="def">
+        <span class="etichetta">Tabelle hash con m = 11</span>
+        <p>h′(k) = <strong>k mod 11</strong>. <strong>Concatenamento</strong>: ogni slot è una lista, insert in testa. <strong>Indirizzamento aperto</strong>: se lo slot è pieno si prova con i = 1, 2, 3…</p>
+        <p>lineare: (h′(k) + i) mod m · quadratica: (h′(k) + <strong>i²</strong>) mod m · doppio hashing: (h′(k) + i·h″(k)) mod m</p>
+        <p><strong>delete in indirizzamento aperto</strong>: lo slot diventa <strong>D</strong> (DELETED). search lo salta, insert lo riusa.</p>
+      </div>
+
+      <div class="def">
+        <span class="etichetta">Le tre visite</span>
+        <p><strong>Pre-ordine</strong>: radice, sinistro, destro → la radice è il <strong>primo</strong> valore.</p>
+        <p><strong>In-ordine</strong>: sinistro, radice, destro → in un BST dà le chiavi <strong>ordinate</strong>.</p>
+        <p><strong>Post-ordine</strong>: sinistro, destro, radice → la radice è l'<strong>ultimo</strong> valore.</p>
+      </div>
+
+      <div class="def">
+        <span class="etichetta">AVL</span>
+        <p><strong>β(v) = altezza(sinistro) − altezza(destro)</strong>, con altezza dell'albero vuoto = −1. È un AVL se |β| ≤ 1 su ogni nodo. Dopo insert o delete risali verso la radice: il primo nodo con |β| = 2 è u.</p>
+      </div>
+      <table>
+        <caption>I quattro casi di sbilanciamento (come nel capitolo 5)</caption>
+        <thead><tr><th>Caso</th><th>Quando</th><th>Rotazioni</th></tr></thead>
+        <tbody>
+          <tr><td><strong>SS</strong></td><td>β(u) = +2, il figlio sinistro pende a sinistra o è pari</td><td>DX su u</td></tr>
+          <tr><td><strong>DD</strong></td><td>β(u) = −2, il figlio destro pende a destra o è pari</td><td>SX su u</td></tr>
+          <tr><td><strong>SD</strong></td><td>β(u) = +2, il figlio sinistro pende a destra</td><td>SX sul figlio, poi DX su u</td></tr>
+          <tr><td><strong>DS</strong></td><td>β(u) = −2, il figlio destro pende a sinistra</td><td>DX sul figlio, poi SX su u</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Rotazione DX su u</strong>: il figlio sinistro x sale al posto di u, u diventa figlio destro di x, il vecchio sottoalbero destro di x diventa il sinistro di u. La rotazione SX è lo specchio.</p>
+
+      <div class="verifica">
+        <div class="verifica-testa"><h3>Verifica · §1</h3><span class="etichetta">3 domande</span></div>
+        <div class="domanda" data-id="e2-1">
+          <p class="testo">m = 11, ispezione quadratica, h′(k) = 6 e gli slot 6, 7 e 10 sono pieni. Qual è il tentativo con i = 3?</p>
+          <div class="opz">
+            <button>Slot 9</button>
+            <button data-giusta>Slot 4</button>
+            <button>Slot 15</button>
+          </div>
+          <div class="perche" hidden><p>(6 + 3²) mod 11 = 15 mod 11 = 4. Lo slot 15 non esiste: va sempre fatto il mod. Lo slot 9 sarebbe l'ispezione lineare.</p></div>
+        </div>
+        <div class="domanda" data-id="e2-2">
+          <p class="testo">Costo pessimo di search in un BST con n nodi?</p>
+          <div class="opz">
+            <button>O(log n)</button>
+            <button>O(1)</button>
+            <button data-giusta>O(n)</button>
+          </div>
+          <div class="perche" hidden><p>O(h), e nel caso pessimo il BST è una lista: h = n. O(log n) vale per gli AVL.</p></div>
+        </div>
+        <div class="domanda" data-id="e2-3">
+          <p class="testo">In un BST, quale visita dà le chiavi in ordine crescente?</p>
+          <div class="opz">
+            <button data-giusta>In-ordine</button>
+            <button>Pre-ordine</button>
+            <button>Post-ordine</button>
+          </div>
+          <div class="perche" hidden><p>In-ordine visita sinistro (chiavi minori), radice, destro (chiavi maggiori).</p></div>
+        </div>
+        <button class="btn piccolo azzera" type="button" data-azione="azzera-quiz">Rifai queste domande</button>
+      </div>
+    </section>
+
+    <section class="sez" id="s2">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§2 · Come si riconosce</span>
+        <h2>Cosa guardare nel testo</h2>
+      </div>
+      <table>
+        <thead><tr><th>Nel testo leggi…</th><th>È…</th></tr></thead>
+        <tbody>
+          <tr><td>«m = 11, h(k) = k mod m… mostrare lo stato della tabella»</td><td>Simulazione hash: due tabelle, aperto e concatenato</td></tr>
+          <tr><td>«pre-ordine e post-ordine… disegnare un albero compatibile»</td><td>Ricostruzione dalle visite</td></tr>
+          <tr><td>«dato il seguente albero AVL, insert x, delete y»</td><td>Simulazione AVL</td></tr>
+          <tr><td>«algoritmo ricorsivo che ritorna true se l'albero…»</td><td>Ricorsione su albero: caso base NIL e combinazione dei figli</td></tr>
+          <tr><td>«confrontare la complessità con mergesort»</td><td>Analisi di costo: somma i costi dei pezzi</td></tr>
+          <tr><td>«lista doppia», «liste ordinate»</td><td>Algoritmo su liste con due puntatori</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sez" id="s3">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§3 · Procedura passo-passo</span>
+        <h2>Come si scrive la soluzione</h2>
+      </div>
+      <h3>A. Tabella hash</h3>
+      <ol>
+        <li>Disegna gli slot 0…10.</li>
+        <li>Per ogni insert scrivi il calcolo «k mod 11 = r».</li>
+        <li>Se lo slot è occupato, scrivi ogni tentativo: «i = 2: (6 + 4) mod 11 = 10».</li>
+        <li>delete: cerca la chiave con la stessa sequenza, poi segna D.</li>
+        <li>Concatenamento: una lista per slot, i nuovi in testa.</li>
+      </ol>
+      <h3>B. Ricostruire un albero dalle visite</h3>
+      <ol>
+        <li>Radice = primo del pre-ordine = ultimo del post-ordine.</li>
+        <li>Figlio sinistro = secondo del pre-ordine · figlio destro = penultimo del post-ordine.</li>
+        <li>Con questi due valori dividi le sequenze nei due sottoalberi, poi ripeti.</li>
+        <li>In un BST con chiavi distinte basta il pre-ordine: i minori della radice a sinistra, i maggiori a destra.</li>
+        <li>Spiega il ragionamento: il testo lo chiede sempre.</li>
+      </ol>
+      <h3>C. AVL</h3>
+      <ol>
+        <li>Inserisci o cancella come in un BST. Se cancelli un nodo con due figli, sostituiscilo con il predecessore (il massimo del sottoalbero sinistro) e dillo.</li>
+        <li>Risali e calcola β degli antenati. Al primo |β| = 2 riconosci il caso e ruota.</li>
+        <li>Disegna l'albero dopo ogni operazione e scrivi «sbilanciamento SS su u ⇒ rotazione DX su u».</li>
+      </ol>
+      <h3>D. Algoritmo ricorsivo su albero</h3>
+<pre class="codice"><code>f(T):  if T == NIL: return &lt;valore per l'albero vuoto&gt;
+       return combina(T.key, f(T.left), f(T.right))</code></pre>
+      <p>Ogni nodo è visitato una volta: <strong>Θ(n)</strong> nel caso pessimo. Nel caso ottimo l'algoritmo può fermarsi subito: O(1).</p>
+    </section>
+
+    <section class="sez" id="s4">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§4 · Esercizio svolto</span>
+        <h2>Lo scritto del 10/09/2026</h2>
+      </div>
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 4.1 · scritto del 10/09/2026</span><h4>Tabella hash con m = 11</h4></div>
+        <p>h′(k) = k mod 11. Operazioni: insert 39, 15, 18, 17, 28; delete 17; insert 6. a) Indirizzamento aperto con ispezione quadratica. b) Concatenamento.</p>
+        <div class="domanda" data-id="e2-4">
+          <p class="testo">Con l'ispezione quadratica, in quale slot finisce 28?</p>
+          <div class="opz"><button>Slot 8</button><button>Slot 4</button><button data-giusta>Slot 0</button></div>
+          <div class="perche" hidden><p>6, 7 e 10 sono pieni; i = 3 dà 4, pieno (c'è 15); i = 4 dà (6 + 16) mod 11 = 0.</p></div>
+        </div>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>39 mod 11 = 6 → slot 6 · 15 mod 11 = 4 → slot 4 · 18 mod 11 = 7 → slot 7.</p></div></li>
+            <li><div><p>17 mod 11 = 6, pieno. i = 1: 7, pieno. i = 2: (6 + 4) mod 11 = 10 → slot 10.</p></div></li>
+            <li><div><p>28 mod 11 = 6, pieno. 7 e 10 pieni. i = 3: (6 + 9) mod 11 = 4, pieno. i = 4: (6 + 16) mod 11 = 0 → slot 0.</p></div></li>
+            <li><div><p>delete 17: provo 6, 7, poi 10: trovato, lo slot diventa D.</p></div></li>
+            <li><div><p>insert 6: 6 e 7 pieni, 10 è D → lo riuso.</p><p class="formula">0:28 · 1:· · 2:· · 3:· · 4:15 · 5:· · 6:39 · 7:18 · 8:· · 9:· · 10:6</p></div></li>
+            <li><div><p>Concatenamento (insert in testa, 17 tolto dalla lista):</p><p class="risultato">T[4] = 15 · T[6] = 6 → 28 → 39 · T[7] = 18</p></div></li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <section class="sez" id="s5">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§5 · Trappole tipiche</span>
+        <h2>Dove si perdono punti</h2>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Il mod va fatto sempre</span>
+        <p>6 + 16 = 22 → slot 22 mod 11 = 0. Nell'ispezione quadratica si somma i², quindi i tentativi sono h′+1, h′+4, h′+9, h′+16.</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Dopo delete lo slot non è vuoto</span>
+        <p>In indirizzamento aperto lo slot cancellato diventa D. Se lo svuoti, una search successiva si ferma troppo presto e non trova chiavi che invece ci sono.</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Il segno di β</span>
+        <p>Qui β = sinistra − destra. Alcune soluzioni ufficiali scrivono il segno opposto, ma il tipo di sbilanciamento (SS, DD, SD, DS) e la rotazione sono gli stessi. u è il nodo più in basso con |β| = 2.</p>
+      </div>
+      <ul>
+        <li>Pre-ordine e post-ordine non bastano per un albero binario qualsiasi se un nodo ha un solo figlio: non sai se è sinistro o destro. In un BST lo decide l'ordine delle chiavi.</li>
+        <li>Chiavi ripetute (07/2025, tanti 5): usa il post-ordine per capire quale 5 è il figlio destro.</li>
+        <li>«BST» nel caso pessimo vuol dire O(n). O(log n) vale solo per AVL o BST bilanciati.</li>
+        <li>Negli algoritmi su alberi chiedono pessimo e ottimo: di solito Θ(n) e O(1).</li>
+      </ul>
+    </section>
+
+    <section class="sez" id="s6">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§6 · Esercizi</span>
+        <h2>Prova tu, poi apri la soluzione</h2>
+      </div>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.1 · hash</span><h4>Ispezione lineare e concatenamento</h4></div>
+        <p>m = 11, h′(k) = k mod 11. Operazioni: insert 22, 31, 4, 15, 26; delete 4; insert 37. Mostra la tabella con ispezione <strong>lineare</strong> e con concatenamento.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>22 mod 11 = 0 → slot 0 · 31 mod 11 = 9 → slot 9 · 4 → slot 4.</p></div></li>
+            <li><div><p>15 mod 11 = 4, pieno → i = 1: slot 5. 26 mod 11 = 4, pieno; 5 pieno; i = 2: slot 6.</p></div></li>
+            <li><div><p>delete 4: slot 4 → D. insert 37: 37 mod 11 = 4, che è D → lo riuso.</p><p class="formula">0:22 · 4:37 · 5:15 · 6:26 · 9:31 (gli altri vuoti)</p></div></li>
+            <li><div><p>Concatenamento: in T[4] si inseriscono 4, 15, 26, sempre in testa, poi si toglie 4 e si aggiunge 37.</p><p class="risultato">T[0] = 22 · T[4] = 37 → 26 → 15 · T[9] = 31</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.2 · visite</span><h4>Un BST dal pre-ordine</h4></div>
+        <p>Un BST ha pre-ordine <code>8 3 1 6 4 7 10 14 13</code>. Disegna l'albero e scrivi il post-ordine.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>La radice è 8, il primo valore. Le chiavi minori di 8 (3 1 6 4 7) formano il sottoalbero sinistro, le maggiori (10 14 13) il destro.</p></div></li>
+            <li><div><p>A sinistra la radice è 3: 1 va a sinistra, (6 4 7) a destra, con radice 6 e figli 4 e 7.</p></div></li>
+            <li><div><p>A destra la radice è 10: non ha nulla a sinistra; a destra c'è 14 con figlio sinistro 13.</p></div></li>
+            <li><div><p class="risultato">Post-ordine: 1 4 7 6 3 13 14 10 8</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.3 · AVL</span><h4>Insert con rotazione doppia, delete con rotazione semplice</h4></div>
+        <p>Da un AVL vuoto: insert 30, 20, 10, 25, 27, poi delete 10. Disegna l'albero dopo ogni passo e scrivi le rotazioni.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>insert 30, 20, 10: si forma la catena 30 → 20 → 10. β(30) = +2 e il figlio 20 pende a sinistra: <strong>SS su 30 ⇒ rotazione DX su 30</strong>.</p><p class="formula">20 (10, 30)</p></div></li>
+            <li><div><p>insert 25: va a sinistra di 30. β(30) = +1, β(20) = −1: bilanciato.</p></div></li>
+            <li><div><p>insert 27: va a destra di 25. β(25) = −1, β(30) = +2 e il figlio sinistro pende a destra: <strong>SD su 30 ⇒ SX su 25, poi DX su 30</strong>.</p><p class="formula">20 (10, 27 (25, 30))</p></div></li>
+            <li><div><p>delete 10: β(20) = −1 − 1 = −2 e il figlio destro 27 è pari (β = 0): <strong>DD su 20 ⇒ rotazione SX su 20</strong>.</p><p class="risultato">27 (20 (−, 25), 30)</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.4 · scritto del 10/01/2024</span><h4>L'albero è una lista?</h4></div>
+        <p>Albero non binario: ogni nodo ha <code>first</code> (primo figlio) e <code>next</code> (fratello successivo). Scrivi <code>islist(T)</code>, che ritorna true se ogni nodo ha al massimo un figlio (true sull'albero vuoto). Dai il costo pessimo e ottimo.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Un nodo con due o più figli si riconosce perché il suo primo figlio ha un fratello. Quindi basta scendere lungo <code>first</code> e controllare che ogni nodo incontrato abbia <code>next</code> = NIL.</p></div></li>
+          </ol>
+<pre class="codice"><code>islist(T):  if T == NIL: return true
+            else if T.next ≠ NIL: return false
+            else: return islist(T.first)</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">Pessimo Θ(n): l'albero è una lista e la visito tutta. Ottimo O(1): la radice ha già due figli e la funzione si ferma al secondo passo.</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <ul class="checklist" data-id="e2-ripasso">
+        <li><label><input type="checkbox" id="e2r-1"><span>So riempire una tabella hash con m = 11 in tutti e tre i tipi di ispezione e con il concatenamento.</span></label></li>
+        <li><label><input type="checkbox" id="e2r-2"><span>So cosa fanno search, insert e delete con uno slot D.</span></label></li>
+        <li><label><input type="checkbox" id="e2r-3"><span>So ricostruire un albero da pre-ordine e post-ordine e spiegare i passaggi.</span></label></li>
+        <li><label><input type="checkbox" id="e2r-4"><span>Riconosco SS, DD, SD, DS e so fare le rotazioni.</span></label></li>
+        <li><label><input type="checkbox" id="e2r-5"><span>So scrivere una funzione ricorsiva su albero e darne il costo pessimo e ottimo.</span></label></li>
+      </ul>
+    </section>
+
+    <footer class="piede"><p>Scheda scritta dagli scritti con soluzione 2024–2026 (risorse.vercel.app), con le convenzioni dei capitoli 5 e 6. Novembre 2026.</p></footer>
+  </main>
+</div>
+
+<script src="../../assets/js/materie.js"></script>
+<script src="../../assets/js/core.js"></script>
+</body>
+</html>

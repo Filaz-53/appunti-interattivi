@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="it" data-materia="algoritmi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esercizio 4: grafi passo passo · Algoritmi e Strutture di Dati</title>
+<meta name="description" content="La scheda per l'esercizio 4 dello scritto: quale algoritmo usare tra BFS, DFS, Dijkstra e ordinamento topologico, come modificarlo e come scrivere costo e pseudocodice.">
+<script>try{var t=JSON.parse(localStorage.getItem("appunti:tema"));if(t==="chiaro")document.documentElement.dataset.theme="light";else if(t==="scuro")document.documentElement.dataset.theme="dark";}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600;700&family=Kalam:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+<link rel="stylesheet" href="../../assets/css/base.css">
+</head>
+<body data-root="../../" data-argomento="esercizio-4-grafi">
+<div id="barra"></div>
+
+<div class="pagina">
+  <nav class="indice" aria-label="Indice degli appunti">
+    <details>
+      <summary>Indice</summary>
+      <ol>
+        <li><a href="#s1"><span class="n">§1</span><span>Formule e fatti</span></a></li>
+        <li><a href="#s2"><span class="n">§2</span><span>Come si riconosce</span></a></li>
+        <li><a href="#s3"><span class="n">§3</span><span>Procedura</span></a></li>
+        <li><a href="#s4"><span class="n">§4</span><span>Esercizio svolto</span></a></li>
+        <li><a href="#s5"><span class="n">§5</span><span>Trappole</span></a></li>
+        <li><a href="#s6"><span class="n">§6</span><span>Esercizi tuoi</span></a></li>
+      </ol>
+    </details>
+  </nav>
+
+  <main class="foglio">
+    <header class="intestazione">
+      <span class="etichetta">Algoritmi e Strutture di Dati · scheda d'esame</span>
+      <h1>Esercizio 4: grafi passo passo</h1>
+      <p class="lede">L'esercizio 4 c'è in tutti i 18 scritti: quasi sempre «progettare un algoritmo che, dato un grafo…». È uscita la BFS 7 volte, Dijkstra 3, la DFS 3 e l'ordinamento topologico 3. Il segreto: quasi sempre basta richiamare un algoritmo noto, anche più volte, e spiegare cosa si aggiunge. La teoria completa è nei capitoli <a href="10-grafi.html">10</a> e <a href="11-mst-cammini-minimi.html">11</a>.</p>
+      <div class="meta">
+        <span class="etichetta" data-progresso-pagina></span>
+        <button class="btn piccolo" type="button" data-azione="azzera-quiz">Azzera tutte le risposte</button>
+      </div>
+    </header>
+
+    <div class="def prerequisiti">
+      <span class="etichetta">Prima di iniziare · cosa ti serve</span>
+      <p>Cos'è un grafo: vertici (V) e archi (E), orientato o no, pesato o no · le liste di adiacenza · coda (FIFO: esce il primo entrato) e pila (LIFO: esce l'ultimo entrato) dal <a href="04-strutture-elementari.html">capitolo 4</a> · la notazione O della <a href="esercizio-1-complessita.html">scheda dell'esercizio 1</a>.</p>
+    </div>
+
+    <section class="sez" id="s1">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§1 · Formule e fatti da sapere</span>
+        <h2>Cosa devi avere in testa</h2>
+      </div>
+      <p>n = |V| vertici, m = |E| archi, grafo con liste di adiacenza.</p>
+      <table>
+        <thead><tr><th>Algoritmo</th><th>Serve per</th><th>Costo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>BFS</strong> (coda)</td><td>distanza in numero di archi, raggiungibilità, connessione</td><td>O(n + m)</td></tr>
+          <tr><td><strong>DFS</strong></td><td>cicli, tempi di scoperta e fine, ordinamento topologico</td><td>O(n + m)</td></tr>
+          <tr><td><strong>Ordinamento topologico</strong></td><td>ordinare un DAG: dipendenze, precedenze</td><td>O(n + m)</td></tr>
+          <tr><td><strong>Dijkstra</strong></td><td>cammini minimi con pesi ≥ 0</td><td>O(m log n)</td></tr>
+          <tr><td><strong>Bellman-Ford</strong></td><td>cammini minimi con pesi negativi</td><td>O(n·m)</td></tr>
+          <tr><td><strong>Floyd-Warshall</strong></td><td>cammini minimi tra tutte le coppie</td><td>O(n³)</td></tr>
+        </tbody>
+      </table>
+      <p>Con la matrice di adiacenza BFS e DFS costano O(n²).</p>
+
+<pre class="codice"><code>BFS(G, s):                       // versione delle soluzioni ufficiali
+   for x ∈ V: D[x] = ∞
+   D[s] = 0;  q.enqueue(s)
+   while not q.isEmpty():
+      u = q.dequeue()
+      for w ∈ u.adjacents():
+         if D[w] == ∞:              // mai visto
+            D[w] = D[u] + 1
+            q.enqueue(w)
+   return D</code></pre>
+
+      <div class="def">
+        <span class="etichetta">Dijkstra, ordinamento topologico, cicli</span>
+        <p><strong>Dijkstra</strong>: D[s] = 0, gli altri ∞. Estrai il vertice u con D minimo; per ogni arco (u, v), se D[u] + w(u, v) &lt; D[v] aggiorna D[v].</p>
+        <p><strong>Ordinamento topologico</strong>: DFS, e quando un vertice è chiuso lo metti in testa a una lista. Vincoli xᵢ &lt; xⱼ (06/2025): ogni vincolo è l'arco i → j.</p>
+        <p><strong>Ciclo in un grafo orientato</strong>: DFS con tre colori (bianco = mai visto, grigio = aperto, nero = chiuso). Un arco verso un vertice grigio chiude un ciclo.</p>
+      </div>
+
+      <div class="verifica">
+        <div class="verifica-testa"><h3>Verifica · §1</h3><span class="etichetta">3 domande</span></div>
+        <div class="domanda" data-id="e4-1">
+          <p class="testo">«Numero minimo di mosse» su un grafo senza pesi. Quale algoritmo?</p>
+          <div class="opz">
+            <button>Dijkstra</button>
+            <button data-giusta>BFS</button>
+            <button>DFS</button>
+          </div>
+          <div class="perche" hidden><p>Senza pesi ogni arco vale 1: la BFS visita per livelli e dà la distanza in archi in O(n + m). Dijkstra funzionerebbe, ma costa di più (O(m log n)).</p></div>
+        </div>
+        <div class="domanda" data-id="e4-2">
+          <p class="testo">Un grafo ha archi con peso negativo. Quale algoritmo per i cammini minimi da s?</p>
+          <div class="opz">
+            <button data-giusta>Bellman-Ford</button>
+            <button>Dijkstra</button>
+            <button>BFS</button>
+          </div>
+          <div class="perche" hidden><p>Dijkstra richiede pesi ≥ 0. Bellman-Ford funziona anche con pesi negativi (se non ci sono cicli negativi), in O(n·m).</p></div>
+        </div>
+        <div class="domanda" data-id="e4-3">
+          <p class="testo">Quanto costa una BFS con le liste di adiacenza?</p>
+          <div class="opz">
+            <button>O(n²)</button>
+            <button>O(n·m)</button>
+            <button data-giusta>O(n + m)</button>
+          </div>
+          <div class="perche" hidden><p>Ogni vertice entra in coda una volta e ogni lista di adiacenza si scorre una volta. O(n²) è con la matrice.</p></div>
+        </div>
+        <button class="btn piccolo azzera" type="button" data-azione="azzera-quiz">Rifai queste domande</button>
+      </div>
+    </section>
+
+    <section class="sez" id="s2">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§2 · Come si riconosce</span>
+        <h2>Dal testo all'algoritmo</h2>
+      </div>
+      <table>
+        <thead><tr><th>Nel testo leggi…</th><th>Usa…</th></tr></thead>
+        <tbody>
+          <tr><td>«numero minimo di mosse / archi», grafo senza pesi</td><td>BFS</td></tr>
+          <tr><td>«il grafo è connesso?», «tutti raggiungibili da s?»</td><td>una visita + controllo che tutti siano marcati</td></tr>
+          <tr><td>«passando per almeno un vertice di I» (non orientato)</td><td>due BFS, da s e da t, poi il minimo di Ds[i] + Dt[i]</td></tr>
+          <tr><td>«costo / km / tempo minimo», pesi non negativi</td><td>Dijkstra</td></tr>
+          <tr><td>«passando prima per v2 e poi per v3»</td><td>tre Dijkstra sommati</td></tr>
+          <tr><td>«pesi negativi»</td><td>Bellman-Ford</td></tr>
+          <tr><td>«tra ogni coppia di vertici», «mostrare le matrici»</td><td>Floyd-Warshall</td></tr>
+          <tr><td>«c'è un ciclo?», «tempi di scoperta e fine»</td><td>DFS</td></tr>
+          <tr><td>«orientato aciclico», «precedenze», «xᵢ &lt; xⱼ»</td><td>ordinamento topologico</td></tr>
+          <tr><td>«componenti fortemente connesse»</td><td>due DFS, come nel <a href="progetto-scc.html">progetto SCC</a></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sez" id="s3">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§3 · Procedura passo-passo</span>
+        <h2>Come si scrive la soluzione</h2>
+      </div>
+      <h3>A. Progettare un algoritmo</h3>
+      <ol>
+        <li><strong>Modella</strong>: cosa sono i vertici e gli archi, orientato o no, pesato o no.</li>
+        <li><strong>Scegli l'algoritmo</strong> con la tabella del §2. Se un algoritmo noto basta, richiamalo come funzione, anche più volte.</li>
+        <li><strong>Spiega a parole</strong> l'idea e perché funziona.</li>
+        <li><strong>Pseudocodice commentato</strong>: l'algoritmo principale, più la BFS o Dijkstra se la modifichi.</li>
+        <li><strong>Costo</strong>: somma le chiamate, con l'ipotesi «liste di adiacenza».</li>
+      </ol>
+      <h3>B. Simulare su un grafo dato</h3>
+      <ol>
+        <li>Scrivi lo stato della coda (o della coda con priorità) a ogni passo.</li>
+        <li>A ogni estrazione: chi esce, chi entra, con quale distanza.</li>
+        <li>Alla fine scrivi la distanza e il cammino.</li>
+      </ol>
+    </section>
+
+    <section class="sez" id="s4">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§4 · Esercizio svolto</span>
+        <h2>Lo scritto del 10/09/2026</h2>
+      </div>
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 4.1 · scritto del 10/09/2026</span><h4>Il gioco da tavolo con i vertici intermedi</h4></div>
+        <p>Grafo non orientato G, partenza s, arrivo t, insieme I di vertici intermedi. Trovare il numero minimo di mosse di un cammino da s a t che passa per almeno un vertice di I.</p>
+        <div class="domanda" data-id="e4-4">
+          <p class="testo">Quante visite servono?</p>
+          <div class="opz"><button>Una BFS per ogni vertice di I</button><button data-giusta>Due BFS, da s e da t</button><button>Una DFS da s</button></div>
+          <div class="perche" hidden><p>Da s si ottiene dist(s, i) per ogni i; da t si ottiene dist(t, i), che nel grafo non orientato è uguale a dist(i, t). Una BFS per vertice di I funzionerebbe, ma costerebbe |I| volte di più.</p></div>
+        </div>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Un cammino s → i → t lungo il minimo costa dist(s, i) + dist(i, t). Il grafo non è orientato, quindi dist(i, t) = dist(t, i).</p></div></li>
+            <li><div><p>Una BFS da s dà il vettore Ds, una da t il vettore Dt. Poi si cerca il minimo di Ds[i] + Dt[i] per i ∈ I.</p></div></li>
+          </ol>
+<pre class="codice"><code>MinimeMosse(G, s, t, I):
+   Ds = BFS(G, s)          // distanze da s
+   Dt = BFS(G, t)          // distanze da t
+   min = ∞
+   for i ∈ I:
+      if Ds[i] + Dt[i] &lt; min: min = Ds[i] + Dt[i]
+   return min</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">Costo: 2·O(n + m) + O(|I|), e |I| ≤ n ⇒ O(n + m) con le liste di adiacenza</p></div></li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <section class="sez" id="s5">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§5 · Trappole tipiche</span>
+        <h2>Dove si perdono punti</h2>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">BFS conta gli archi, non i pesi</span>
+        <p>Con i pesi serve Dijkstra. Con pesi negativi nemmeno Dijkstra funziona: serve Bellman-Ford.</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Grafo orientato: la BFS da t non va verso t</span>
+        <p>Su un grafo orientato la BFS da t dà le distanze da t, non verso t. Per le distanze verso t serve la BFS sul grafo trasposto, con tutti gli archi girati.</p>
+      </div>
+      <div class="avviso">
+        <span class="etichetta">Non riscrivere quello che puoi richiamare</span>
+        <p>La soluzione ufficiale del 04/02/2026 è una riga: tre chiamate a Dijkstra sommate. Riscrivere tutto da zero costa tempo e introduce errori.</p>
+      </div>
+      <ul>
+        <li>Accanto a O(n + m) scrivi sempre «con liste di adiacenza».</li>
+        <li>Per la connessione basta una visita, poi si controlla che tutti i vertici siano marcati.</li>
+        <li>L'ordinamento topologico vale solo su un DAG, e l'ordine è quello di chiusura invertito, non di scoperta.</li>
+        <li>Nelle simulazioni, a parità di scelta, prendi i vertici in ordine crescente e dillo.</li>
+      </ul>
+    </section>
+
+    <section class="sez" id="s6">
+      <div class="titolo-sez largo">
+        <span class="num-sez">§6 · Esercizi</span>
+        <h2>Prova tu, poi apri la soluzione</h2>
+      </div>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.1 · scritto del 10/06/2024</span><h4>Simulare una BFS</h4></div>
+        <p>Grafo non orientato, V = {1, …, 8}, E = {1-2, 1-4, 2-3, 3-4, 3-5, 4-5, 4-6, 5-8, 6-7, 7-8}. Quale algoritmo trova il cammino con meno archi da 1 a 8? Descrivi l'esecuzione.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>BFS da 1, fermandosi quando si raggiunge 8. Coda iniziale: [1], D[1] = 0.</p></div></li>
+            <li><div><p>Estraggo 1 → entrano 2 e 4 (distanza 1). Estraggo 2 → entra 3 (distanza 2).</p></div></li>
+            <li><div><p>Estraggo 4 → entrano 5 e 6 (distanza 2). Estraggo 3 → niente di nuovo.</p></div></li>
+            <li><div><p>Estraggo 5 → raggiungo 8 con distanza 3: mi fermo.</p></div></li>
+            <li><div><p class="risultato">Distanza 3, cammino 1 – 4 – 5 – 8</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.2 · scritto del 09/01/2026</span><h4>Il grafo è connesso?</h4></div>
+        <p>Progetta un algoritmo che, dato un grafo non orientato G, restituisce true se è connesso, false altrimenti.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Faccio una visita (BFS) da un vertice qualsiasi v, marcando i vertici raggiunti. Il grafo è connesso se e solo se alla fine sono tutti marcati.</p></div></li>
+          </ol>
+<pre class="codice"><code>Connesso(G):
+   for u ∈ V: u.visited = false
+   scegli v ∈ V;  v.visited = true;  q.enqueue(v)
+   while not q.isEmpty():
+      u = q.dequeue()
+      for w ∈ u.adjacents():
+         if not w.visited: w.visited = true; q.enqueue(w)
+   for u ∈ V:
+      if not u.visited: return false
+   return true</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">O(n + m) per la visita + O(n) per il controllo = O(n + m), con liste di adiacenza</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.3 · scritto del 04/02/2026</span><h4>Il turista con due tappe</h4></div>
+        <p>Grafo orientato pesato con pesi ≥ 0 e quattro vertici v1, v2, v3, v4. Trova il costo minimo di un cammino da v1 a v4 che passa prima per v2 e poi per v3.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>Il percorso si spezza in tre tratti indipendenti: v1 → v2, v2 → v3, v3 → v4. Il minimo totale è la somma dei minimi dei tratti, e ciascuno si trova con Dijkstra perché i pesi sono ≥ 0.</p></div></li>
+          </ol>
+<pre class="codice"><code>Turista(G, v1, v2, v3, v4):
+   return Dijkstra(G, v1, v2) + Dijkstra(G, v2, v3) + Dijkstra(G, v3, v4)</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">3 · O(m log n) = O(m log n)</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <article class="esercizio largo">
+        <div class="esercizio-testa"><span class="etichetta">Esercizio 6.4 · DFS</span><h4>C'è un ciclo in un grafo orientato?</h4></div>
+        <p>Progetta un algoritmo che dice se un grafo orientato contiene un ciclo.</p>
+        <div class="soluzione"><span class="etichetta">Soluzione</span>
+          <ol class="passi">
+            <li><div><p>DFS con tre colori: bianco (mai visto), grigio (aperto, sono ancora dentro la sua visita), nero (chiuso). Se dalla visita di u trovo un arco verso un vertice grigio, quel vertice è un antenato di u: c'è un ciclo.</p></div></li>
+          </ol>
+<pre class="codice"><code>HaCiclo(G):
+   for v ∈ V: v.colore = bianco
+   for v ∈ V:
+      if v.colore == bianco and Visita(v): return true
+   return false
+
+Visita(u):
+   u.colore = grigio
+   for v ∈ u.adjacents():
+      if v.colore == grigio: return true          // arco all'indietro
+      if v.colore == bianco and Visita(v): return true
+   u.colore = nero
+   return false</code></pre>
+          <ol class="passi">
+            <li><div><p class="risultato">È una DFS: O(n + m) con liste di adiacenza</p></div></li>
+          </ol>
+        </div>
+      </article>
+
+      <ul class="checklist" data-id="e4-ripasso">
+        <li><label><input type="checkbox" id="e4r-1"><span>So scrivere a memoria la BFS e dire il costo di BFS, DFS, Dijkstra, Bellman-Ford e Floyd-Warshall.</span></label></li>
+        <li><label><input type="checkbox" id="e4r-2"><span>Dal testo riconosco quale algoritmo serve.</span></label></li>
+        <li><label><input type="checkbox" id="e4r-3"><span>So risolvere un problema richiamando più volte BFS o Dijkstra e sommare i costi.</span></label></li>
+        <li><label><input type="checkbox" id="e4r-4"><span>So simulare una BFS scrivendo la coda a ogni passo.</span></label></li>
+        <li><label><input type="checkbox" id="e4r-5"><span>So fare l'ordinamento topologico con la DFS e trovare un ciclo con i tre colori.</span></label></li>
+      </ul>
+    </section>
+
+    <footer class="piede"><p>Scheda scritta dagli scritti con soluzione 2024–2026 (risorse.vercel.app), con la notazione delle soluzioni ufficiali. Novembre 2026.</p></footer>
+  </main>
+</div>
+
+<script src="../../assets/js/materie.js"></script>
+<script src="../../assets/js/core.js"></script>
+</body>
+</html>
